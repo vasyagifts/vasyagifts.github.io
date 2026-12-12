@@ -1,0 +1,1053 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Карточки VASYA GIFTS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap">
+<style>
+html{-webkit-text-size-adjust:100%}
+/* Layout: preview of the finished card on one side, a short working column (upload, price, username, save) on the other. Controls stay quiet so the card is the colourful thing. */
+:root {
+  --font: 'Manrope', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --bg: #f2f2f0;
+  --surface: #ffffff;
+  --surface-2: #e9e9e6;
+  --fg: #1a1a1c;
+  --muted: #66666b;
+  --line: #d9d9d4;
+  --btn: #1a1a1c;
+  --on-btn: #ffffff;
+  --gold: #8c6d22;
+  --danger: #b3261e;
+  --ok: #2a7a4b;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131312;
+    --surface: #1d1d1b;
+    --surface-2: #272725;
+    --fg: #f2f1ee;
+    --muted: #a09f99;
+    --line: #34332f;
+    --btn: #e6cf99;
+    --on-btn: #1b170d;
+    --gold: #e6cf99;
+    --danger: #ff8a80;
+    --ok: #7bd39a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #131312;
+  --surface: #1d1d1b;
+  --surface-2: #272725;
+  --fg: #f2f1ee;
+  --muted: #a09f99;
+  --line: #34332f;
+  --btn: #e6cf99;
+  --on-btn: #1b170d;
+  --gold: #e6cf99;
+  --danger: #ff8a80;
+  --ok: #7bd39a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.45;
+  padding-block: 18px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.app { max-width: 980px; margin: 0 auto; }
+.top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.brand { font-weight: 800; letter-spacing: .22em; font-size: 15px; }
+.top span { color: var(--muted); font-size: 13px; }
+
+.layout {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "upload" "preview" "inputs" "save" "post" "details";
+}
+@media (min-width: 860px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 430px);
+    grid-template-rows: auto auto auto auto auto 1fr;
+    grid-template-areas: "upload preview" "inputs preview" "save preview" "post preview" "details preview" ". preview";
+    column-gap: 32px;
+    align-items: start;
+  }
+  .preview { position: sticky; top: 16px; }
+}
+.upload { grid-area: upload; min-width: 0; }
+.preview { grid-area: preview; min-width: 0; }
+.inputs { grid-area: inputs; min-width: 0; }
+.savebox { grid-area: save; min-width: 0; }
+.details { grid-area: details; min-width: 0; }
+.post { grid-area: post; min-width: 0; }
+.posthead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.post textarea { display: block; width: 100%; resize: none; font: inherit; font-size: 14.5px; line-height: 1.5; color: var(--fg); background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.post textarea:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+
+.drop {
+  display: flex; align-items: center; gap: 14px;
+  padding: 16px; min-height: 76px;
+  border: 1.5px dashed var(--line); border-radius: 18px;
+  background: var(--surface); cursor: pointer;
+  transition: border-color .15s;
+}
+.drop:hover, .drop.over { border-color: var(--gold); }
+.drop:focus-within { outline: 2px solid var(--gold); outline-offset: 2px; }
+.drop input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.drop .ico { flex: none; width: 44px; height: 44px; border-radius: 12px; background: var(--surface-2); display: grid; place-items: center; color: var(--gold); }
+.drop b { display: block; font-size: 16px; font-weight: 700; }
+.drop small { color: var(--muted); font-size: 13px; }
+
+.status { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 14px; flex-wrap: wrap; }
+.status::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+.status[data-kind="ok"]::before { background: var(--ok); }
+.status[data-kind="err"]::before { background: var(--danger); }
+.status[data-kind="busy"]::before { background: none; border: 2px solid var(--line); border-top-color: var(--gold); animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .status[data-kind="busy"]::before { animation: none; } }
+.status button { font: inherit; font-weight: 700; color: var(--gold); background: none; border: 0; padding: 6px 4px; cursor: pointer; text-decoration: underline; }
+
+.frame { position: relative; border-radius: 18px; overflow: hidden; background: var(--surface-2); }
+#card { display: block; width: 100%; height: auto; }
+.badge {
+  position: absolute; left: 10px; bottom: 10px;
+  padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+  background: rgba(0,0,0,.62); color: #fff; backdrop-filter: blur(6px);
+}
+
+.row { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+label.fld { display: grid; gap: 6px; font-size: 13px; color: var(--muted); font-weight: 600; min-width: 0; }
+input[type="text"], input[type="number"], input[inputmode] {
+  font: inherit; font-size: 17px; font-weight: 700; color: var(--fg);
+  width: 100%; min-width: 0; height: 52px; padding: 0 14px;
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px;
+}
+input:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; border-color: var(--gold); }
+.price-wrap { position: relative; }
+.price-wrap input { padding-right: 62px; }
+.price-wrap em { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-style: normal; font-weight: 700; color: var(--muted); font-size: 15px; pointer-events: none; }
+
+.btn {
+  font: inherit; font-weight: 800; font-size: 17px; width: 100%; height: 56px;
+  border: 0; border-radius: 16px; cursor: pointer;
+  background: var(--btn); color: var(--on-btn);
+}
+.btn:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
+.btn:active { transform: translateY(1px); }
+.savebox .small-btn { margin-top: 6px; width: 100%; }
+.hint { min-height: 22px; margin-top: 8px; font-size: 14px; color: var(--muted); }
+.hint[data-kind="err"] { color: var(--danger); }
+.hint[data-kind="ok"] { color: var(--ok); }
+
+details { background: var(--surface); border: 1.5px solid var(--line); border-radius: 18px; }
+summary { list-style: none; cursor: pointer; padding: 16px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ""; width: 9px; height: 9px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform .15s; margin-right: 4px; }
+details[open] summary::after { transform: rotate(-135deg); }
+.dbody { padding: 0 16px 18px; display: grid; gap: 18px; }
+.dbody h3 { margin: 0 0 10px; font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.fields { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fields .wide { grid-column: 1 / -1; }
+.fields input { height: 46px; font-size: 15px; }
+.sliders { display: grid; gap: 12px; }
+.sliders label { display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: center; gap: 10px; font-size: 13.5px; color: var(--muted); font-weight: 600; }
+input[type="range"] { width: 100%; accent-color: var(--gold); height: 28px; }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--surface-2); border-radius: 12px; padding: 3px; gap: 3px; }
+.seg label { text-align: center; padding: 10px 6px; border-radius: 9px; font-weight: 700; font-size: 14px; cursor: pointer; color: var(--muted); }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg input:checked + span { color: var(--fg); }
+.seg label:has(input:checked) { background: var(--surface); color: var(--fg); box-shadow: 0 1px 3px rgba(0,0,0,.18); }
+.seg label:has(input:focus-visible) { outline: 2px solid var(--gold); }
+.logo-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.small-btn { font: inherit; font-weight: 700; font-size: 14px; padding: 11px 14px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; }
+.small-btn:focus-within, .small-btn:focus-visible { outline: 2px solid var(--gold); }
+.small-btn input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.note { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+
+.shot { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.78); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.shot-box { background: var(--surface); border-radius: 18px; padding: 16px; max-width: 460px; width: 100%; max-height: 100%; overflow: auto; display: grid; gap: 12px; }
+.shot-box img { width: 100%; height: auto; border-radius: 12px; display: block; }
+.shot-box p { margin: 0; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<main class="app">
+  <header class="top">
+    <div class="brand">VASYA GIFTS</div>
+    <span>Генератор карточек</span>
+  </header>
+
+  <div class="layout">
+    <section class="upload" id="dropzone">
+      <label class="drop" id="drop">
+        <input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif">
+        <span class="ico" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.8"/><path d="M21 15l-4.5-4.5L6 21"/></svg>
+        </span>
+        <span><b id="dropTitle">Выбрать скрин подарка</b><small>PNG или JPG из Telegram. Данные прочитаются сами.</small></span>
+      </label>
+      <div class="status" id="status" data-kind="" hidden role="status" aria-live="polite">
+        <span id="statusText"></span>
+        <button type="button" id="retry" hidden>Повторить</button>
+      </div>
+    </section>
+
+    <section class="preview">
+      <div class="frame">
+        <canvas id="card" width="1080" height="1780" role="img" aria-label="Готовая карточка"></canvas>
+      </div>
+    </section>
+
+    <section class="inputs">
+      <div class="row">
+        <label class="fld" for="f-price">Цена
+          <span class="price-wrap"><input id="f-price" type="text" inputmode="numeric" autocomplete="off" placeholder="129 999"><em>so'm</em></span>
+        </label>
+        <label class="fld" for="f-user">Кому писать
+          <input id="f-user" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="@username">
+        </label>
+      </div>
+    </section>
+
+    <section class="savebox">
+      <button class="btn" id="save" type="button">Сохранить карточку</button>
+      <div class="hint" id="hint" role="status" aria-live="polite"></div>
+      <button class="small-btn" id="showImg" type="button">Открыть картинкой (если файл не сохранился)</button>
+    </section>
+
+    <section class="post">
+      <div class="posthead"><span>Текст для поста</span><button class="small-btn" id="copyPost" type="button">Копировать</button></div>
+      <textarea id="postText" rows="10" readonly aria-label="Текст для поста в канал"></textarea>
+    </section>
+
+    <section class="details">
+      <details id="details">
+        <summary>Проверить данные и оформление</summary>
+        <div class="dbody">
+          <div>
+            <h3>Данные подарка</h3>
+            <div class="fields">
+              <label class="fld wide" for="f-name">Название<input id="f-name" type="text" autocomplete="off"></label>
+              <label class="fld" for="f-number">Номер<input id="f-number" type="text" inputmode="numeric" autocomplete="off"></label>
+              <label class="fld" for="f-supply">Тираж<input id="f-supply" type="text" inputmode="numeric" autocomplete="off"></label>
+              <label class="fld" for="f-model">Модель<input id="f-model" type="text" autocomplete="off"></label>
+              <label class="fld" for="f-modelR">Редкость модели<input id="f-modelR" type="text" autocomplete="off" placeholder="3%"></label>
+              <label class="fld" for="f-backdrop">Фон<input id="f-backdrop" type="text" autocomplete="off"></label>
+              <label class="fld" for="f-backdropR">Редкость фона<input id="f-backdropR" type="text" autocomplete="off" placeholder="2%"></label>
+              <label class="fld" for="f-symbol">Символ<input id="f-symbol" type="text" autocomplete="off"></label>
+              <label class="fld" for="f-symbolR">Редкость символа<input id="f-symbolR" type="text" autocomplete="off" placeholder="1.5%"></label>
+            </div>
+          </div>
+          <div>
+            <h3>Кадр с подарком</h3>
+            <div class="sliders">
+              <label for="zoom">Масштаб<input id="zoom" type="range" min="50" max="250" value="100"></label>
+              <label for="panx">Влево / вправо<input id="panx" type="range" min="-100" max="100" value="0"></label>
+              <label for="pany">Вверх / вниз<input id="pany" type="range" min="-100" max="100" value="0"></label>
+              <label for="ct">Обрезать сверху<input id="ct" type="range" min="-10" max="40" value="0"></label>
+              <label for="cb">Обрезать снизу<input id="cb" type="range" min="-10" max="40" value="0"></label>
+            </div>
+          </div>
+          <div>
+            <h3>Карточка</h3>
+            <div class="seg" role="radiogroup" aria-label="Тема карточки">
+              <label><input type="radio" name="theme" value="auto" checked><span>Авто</span></label>
+              <label><input type="radio" name="theme" value="dark"><span>Тёмная</span></label>
+              <label><input type="radio" name="theme" value="light"><span>Светлая</span></label>
+            </div>
+            <p class="note">Авто выбирает тёмную или светлую по цвету фона подарка.</p>
+          </div>
+          <div>
+            <h3>Логотип</h3>
+            <div class="logo-row">
+              <label class="small-btn">Загрузить свой<input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp"></label>
+              <button class="small-btn" type="button" id="logoReset">Вернуть стандартный</button>
+            </div>
+            <p class="note">Лучше PNG с прозрачным фоном. Он сохранится в этом браузере.</p>
+          </div>
+        </div>
+      </details>
+    </section>
+  </div>
+</main>
+
+<div class="shot" id="shot" hidden>
+  <div class="shot-box">
+    <p>Нажмите на картинку и удерживайте, затем выберите «Сохранить».</p>
+    <img id="shotImg" alt="Готовая карточка">
+    <button class="btn" type="button" id="shotClose">Закрыть</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const W = 1080, HERO_W = 960, INFO_H = 650;
+const FONT = "Manrope,'Segoe UI',system-ui,-apple-system,Roboto,sans-serif";
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const digits = s => String(s ?? '').replace(/\D/g, '');
+const grp = d => String(d).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const rar = s => { s = String(s ?? '').trim().replace(',', '.'); if (!s) return ''; return /^\d+(\.\d+)?$/.test(s) ? s + '%' : s; };
+const clean = s => s == null ? '' : String(s).replace(/\s+/g, ' ').trim();
+const normUser = u => { u = String(u ?? '').replace(/\s+/g, ''); return u ? (u[0] === '@' ? u : '@' + u) : ''; };
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+  del(k) { try { localStorage.removeItem(k); } catch {} }
+};
+
+const GIFT_EMPTY = { name: '', number: '', supply: '', model: '', modelR: '', backdrop: '', backdropR: '', symbol: '', symbolR: '' };
+const S = {
+  img: null, file: null, isDemo: true,
+  panel: { x: 0, y: 0, w: 1, h: 1 }, P: null, btns: [], work: null, zoom: 1, px: 0, py: 0, ct: 0, cb: 0,
+  theme: 'auto', logoImg: null,
+  f: { ...GIFT_EMPTY, price: '', user: store.get('vg_user') || '@vasyajon' }
+};
+const FIELDS = ['name', 'number', 'supply', 'model', 'modelR', 'backdrop', 'backdropR', 'symbol', 'symbolR', 'price', 'user'];
+const el = k => $('#f-' + k);
+
+/* ---------- canvas helpers ---------- */
+function rr(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function fitText(ctx, text, weight, size, maxW, minSize = 22) {
+  let s = size;
+  ctx.font = `${weight} ${s}px ${FONT}`;
+  while (ctx.measureText(text).width > maxW && s > minSize) { s -= 2; ctx.font = `${weight} ${s}px ${FONT}`; }
+  if (ctx.measureText(text).width > maxW) {
+    while (text.length > 1 && ctx.measureText(text + '…').width > maxW) text = text.slice(0, -1);
+    text += '…';
+  }
+  return { text, size: s, w: ctx.measureText(text).width };
+}
+function spaced(ctx, t, x, y, font, sp, color) {
+  ctx.font = font; ctx.fillStyle = color; ctx.textAlign = 'left';
+  for (const ch of t) { ctx.fillText(ch, x, y); x += ctx.measureText(ch).width + sp; }
+  return x;
+}
+const CAT = {
+  head: new Path2D('M10 40 L10 8 L26 20 Q35 17 44 20 L60 8 L60 40 Q60 54 35 54 Q10 54 10 40 Z'),
+  face: new Path2D('M24 31 V37 M46 31 V37 M31.5 40 H38.5 L35 44 Z M35 44 V47 M35 47 Q32 50 29 48.5 M35 47 Q38 50 41 48.5'),
+  whisk: new Path2D('M0 39 L11 41 M1 47 L11 45 M70 39 L59 41 M69 47 L59 45')
+};
+function drawCat(ctx, x, y, color) {
+  ctx.save(); ctx.translate(x, y);
+  ctx.strokeStyle = color; ctx.lineWidth = 2.6; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.stroke(CAT.head); ctx.stroke(CAT.face); ctx.stroke(CAT.whisk);
+  ctx.restore();
+}
+
+/* ---------- colour ---------- */
+const mini = document.createElement('canvas'); mini.width = 40; mini.height = 32;
+const mctx = mini.getContext('2d', { willReadFrequently: true });
+function edgeColor(geo) {
+  if (!S.img || !geo.src) return [110, 100, 88];
+  try {
+    const [sx, sy, sw, sh] = geo.src;
+    mctx.drawImage(S.work || S.img, sx, sy, sw, sh, 0, 0, 40, 32);
+    const d = mctx.getImageData(0, 0, 40, 32).data;
+    let r = 0, g = 0, b = 0, n = 0;
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 40; x++) {
+      if (x < 4 || x > 35 || y < 4 || y > 27) { const i = (y * 40 + x) * 4; r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
+    }
+    return [r / n, g / n, b / n];
+  } catch { return [110, 100, 88]; }
+}
+function toHsl([r, g, b]) {
+  r /= 255; g /= 255; b /= 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  let h = 0, s = 0; const l = (mx + mn) / 2;
+  if (d) {
+    s = d / (1 - Math.abs(2 * l - 1));
+    if (mx === r) h = ((g - b) / d) % 6; else if (mx === g) h = (b - r) / d + 2; else h = (r - g) / d + 4;
+    h *= 60; if (h < 0) h += 360;
+  }
+  return [h, s, l];
+}
+const hsl = (h, s, l, a = 1) => `hsla(${h.toFixed(0)},${(s * 100).toFixed(1)}%,${(l * 100).toFixed(1)}%,${a})`;
+function relLum([r, g, b]) {
+  const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); };
+  return .2126 * f(r) + .7152 * f(g) + .0722 * f(b);
+}
+function makeTheme(edge) {
+  const [h, s] = toHsl(edge);
+  const mode = S.theme === 'auto' ? (relLum(edge) > 0.42 ? 'light' : 'dark') : S.theme;
+  const grey = s < 0.12;
+  const ah = grey ? 42 : h;
+  const rgba = a => `rgba(${edge.map(Math.round).join(',')},${a})`;
+  if (mode === 'dark') {
+    return {
+      mode, bg: hsl(h, clamp(s * .4, .06, .24), .10), glow0: rgba(.34), glow1: rgba(0),
+      fg: '#ffffff', muted: 'rgba(255,255,255,.60)', line: 'rgba(255,255,255,.14)',
+      panel: 'rgba(255,255,255,.07)', panelEdge: 'rgba(255,255,255,.13)',
+      pill: 'rgba(255,255,255,.12)', pillText: 'rgba(255,255,255,.9)',
+      chipBg: 'rgba(255,255,255,.08)', chipLine: 'rgba(255,255,255,.25)',
+      price: hsl(ah, grey ? .5 : clamp(s, .4, .8), .80), heroEdge: 'rgba(255,255,255,.12)', shadow: 'rgba(0,0,0,.5)'
+    };
+  }
+  return {
+    mode, bg: hsl(h, clamp(s * .5, .10, .35), .93), glow0: rgba(.28), glow1: rgba(0),
+    fg: grey ? '#18171a' : hsl(h, .25, .11), muted: 'rgba(24,22,26,.58)', line: 'rgba(0,0,0,.12)',
+    panel: 'rgba(255,255,255,.66)', panelEdge: 'rgba(0,0,0,.08)',
+    pill: 'rgba(0,0,0,.06)', pillText: 'rgba(24,22,26,.74)',
+    chipBg: 'rgba(0,0,0,.04)', chipLine: 'rgba(0,0,0,.18)',
+    price: hsl(ah, grey ? .55 : clamp(s, .5, .85), .30), heroEdge: 'rgba(0,0,0,.08)', shadow: 'rgba(40,30,20,.24)'
+  };
+}
+
+/* ---------- crop geometry ---------- */
+function geometry() {
+  const im = S.img;
+  if (!im) return { h: 800, src: null };
+  const iw = im.naturalWidth, ih = im.naturalHeight, p = S.panel;
+  const oh = p.h * ih, bw = p.w * iw, bx = p.x * iw;
+  const bh = Math.max(oh * .15, oh * (1 - S.ct - S.cb)), by = p.y * ih + S.ct * oh;
+  const h = Math.round(clamp(HERO_W * bh / bw, 640, 960));
+  const r = HERO_W / h;
+  let sw, sh;
+  if (bw / bh > r) { sh = bh; sw = bh * r; } else { sw = bw; sh = bw / r; }
+  sw /= S.zoom; sh /= S.zoom;
+  if (sw > iw) { const k = iw / sw; sw *= k; sh *= k; }
+  if (sh > ih) { const k = ih / sh; sw *= k; sh *= k; }
+  const cx = bx + bw / 2 + S.px * bw * .25, cy = by + bh / 2 + S.py * bh * .25;
+  return { h, src: [clamp(cx - sw / 2, 0, iw - sw), clamp(cy - sh / 2, 0, ih - sh), sw, sh] };
+}
+
+/* ---------- card drawing ---------- */
+function cell(ctx, T, x, y, label, value, rarity, maxW) {
+  ctx.textAlign = 'left';
+  ctx.font = `500 27px ${FONT}`; ctx.fillStyle = T.muted; ctx.fillText(label, x, y);
+  let pillW = 0;
+  if (rarity) { ctx.font = `700 25px ${FONT}`; pillW = ctx.measureText(rarity).width + 28; }
+  const base = y + 56;
+  const f = fitText(ctx, value || '—', 700, 46, maxW - (pillW ? pillW + 14 : 0), 30);
+  ctx.fillStyle = value ? T.fg : T.muted; ctx.fillText(f.text, x, base);
+  if (rarity) {
+    const px = x + f.w + 14;
+    rr(ctx, px, base - 38, pillW, 44, 22); ctx.fillStyle = T.pill; ctx.fill();
+    ctx.font = `700 25px ${FONT}`; ctx.fillStyle = T.pillText; ctx.fillText(rarity, px + 14, base - 7);
+  }
+}
+
+function draw() {
+  updatePost();
+  const cv = $('#card'), ctx = cv.getContext('2d');
+  const g = geometry();
+  const H = 170 + g.h + 30 + INFO_H + 60;
+  if (cv.width !== W) cv.width = W;
+  if (cv.height !== H) cv.height = H;
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  const T = makeTheme(edgeColor(g));
+  const heroCy = 170 + g.h / 2;
+
+  ctx.fillStyle = T.bg; ctx.fillRect(0, 0, W, H);
+  const glow = ctx.createRadialGradient(W / 2, heroCy, 40, W / 2, heroCy, Math.max(W, g.h) * .95);
+  glow.addColorStop(0, T.glow0); glow.addColorStop(1, T.glow1);
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+  if (T.mode === 'dark') {
+    const v = ctx.createLinearGradient(0, H * .5, 0, H);
+    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.3)');
+    ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+  }
+
+  /* header */
+  let lx = 68;
+  if (S.logoImg) {
+    const lh = 58, lw = Math.min(120, S.logoImg.width * lh / S.logoImg.height);
+    ctx.drawImage(S.logoImg, 68, 74, lw, lh); lx = 68 + lw;
+  } else { drawCat(ctx, 68, 74, T.fg); lx = 68 + 70; }
+  spaced(ctx, 'VASYA GIFTS', lx + 16, 116, `800 36px ${FONT}`, 7, T.fg);
+  rr(ctx, 816, 70, 204, 66, 33); ctx.fillStyle = T.chipBg; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = T.chipLine; ctx.stroke();
+  ctx.font = `600 30px ${FONT}`; ctx.fillStyle = T.fg; ctx.textAlign = 'center'; ctx.fillText('Sotuvda', 918, 113);
+
+  /* hero */
+  ctx.save();
+  ctx.shadowColor = T.shadow; ctx.shadowBlur = 56; ctx.shadowOffsetY = 26;
+  rr(ctx, 60, 170, HERO_W, g.h, 56); ctx.fillStyle = T.mode === 'dark' ? '#2a2723' : '#d8d4cc'; ctx.fill();
+  ctx.restore();
+  ctx.save();
+  rr(ctx, 60, 170, HERO_W, g.h, 56); ctx.clip();
+  if (S.img && g.src) ctx.drawImage(S.work || S.img, g.src[0], g.src[1], g.src[2], g.src[3], 60, 170, HERO_W, g.h);
+  else {
+    ctx.fillStyle = T.pill; ctx.fillRect(60, 170, HERO_W, g.h);
+    ctx.font = `700 40px ${FONT}`; ctx.fillStyle = T.muted; ctx.textAlign = 'center'; ctx.fillText('Загрузите скрин подарка', W / 2, heroCy);
+  }
+  ctx.restore();
+  rr(ctx, 60, 170, HERO_W, g.h, 56); ctx.lineWidth = 2; ctx.strokeStyle = T.heroEdge; ctx.stroke();
+
+  /* info panel */
+  const iy = 170 + g.h + 30, f = S.f;
+  rr(ctx, 60, iy, 960, INFO_H, 48); ctx.fillStyle = T.panel; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = T.panelEdge; ctx.stroke();
+
+  ctx.textAlign = 'left';
+  const num = digits(f.number);
+  const title = [clean(f.name), num ? '#' + grp(num) : ''].filter(Boolean).join(' ') || '—';
+  const tf = fitText(ctx, title, 800, 62, 880, 34);
+  ctx.fillStyle = title === '—' ? T.muted : T.fg; ctx.fillText(tf.text, 100, iy + 95);
+
+  cell(ctx, T, 100, iy + 170, 'Model', clean(f.model), rar(f.modelR), 390);
+  cell(ctx, T, 540, iy + 170, 'Tiraj (supply)', digits(f.supply) ? grp(digits(f.supply)) : '', '', 420);
+  cell(ctx, T, 100, iy + 290, 'Fon', clean(f.backdrop), rar(f.backdropR), 390);
+  cell(ctx, T, 540, iy + 290, 'Belgi', clean(f.symbol), rar(f.symbolR), 420);
+
+  ctx.fillStyle = T.line; ctx.fillRect(100, iy + 398, 880, 2);
+
+  const pd = digits(f.price);
+  const pf = fitText(ctx, (pd ? grp(pd) : '—') + " so'm", 800, 88, 560, 48);
+  ctx.fillStyle = pd ? T.price : T.muted; ctx.textAlign = 'left'; ctx.fillText(pf.text, 100, iy + 512);
+  const us = normUser(f.user);
+  if (us) {
+    const uf = fitText(ctx, us, 700, 40, 340, 24);
+    ctx.fillStyle = T.fg; ctx.textAlign = 'right'; ctx.fillText(uf.text, 980, iy + 504);
+  }
+  ctx.textAlign = 'left';
+  ctx.font = `500 28px ${FONT}`; ctx.fillStyle = T.muted; ctx.fillText('Tez va, eng muhimi, ishonchli', 100, iy + 596);
+}
+
+let raf = 0;
+const schedule = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); };
+
+/* ---------- inputs ---------- */
+function syncInputs() {
+  FIELDS.forEach(k => { const e = el(k); if (e) e.value = k === 'price' ? grp(digits(S.f.price)) : (S.f[k] ?? ''); });
+}
+FIELDS.forEach(k => {
+  el(k).addEventListener('input', e => {
+    if (k === 'price') { const d = digits(e.target.value); e.target.value = grp(d); S.f.price = d; }
+    else S.f[k] = e.target.value;
+    if (k === 'user') store.set('vg_user', S.f.user);
+    hint('');
+    schedule();
+  });
+});
+document.querySelectorAll('input[name="theme"]').forEach(r => r.addEventListener('change', () => { S.theme = r.value; schedule(); }));
+[['zoom', v => S.zoom = v / 100], ['panx', v => S.px = v / 100], ['pany', v => S.py = v / 100], ['ct', v => S.ct = v / 100], ['cb', v => S.cb = v / 100]].forEach(([id, fn]) => {
+  $('#' + id).addEventListener('input', e => { fn(Number(e.target.value)); schedule(); });
+});
+function resetSliders() { $('#zoom').value = 100; $('#panx').value = 0; $('#pany').value = 0; $('#ct').value = 0; $('#cb').value = 0; }
+
+/* ---------- status + hint ---------- */
+function setStatus(kind, msg, retry) {
+  const s = $('#status');
+  s.hidden = !kind; s.dataset.kind = kind || '';
+  $('#statusText').textContent = msg || '';
+  $('#retry').hidden = !retry;
+}
+function hint(msg, kind) { const h = $('#hint'); h.textContent = msg || ''; h.dataset.kind = kind || ''; }
+
+/* ---------- finding the gift panel on the screenshot ---------- */
+const colorful = c => Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2]);
+const cdist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+function detectPanel(im) {
+  /* the panel is the long, smooth, coloured stretch of the sheet, boxed in by sharp colour jumps above and below */
+  const iw = im.naturalWidth, ih = im.naturalHeight;
+  const sw = 240, k = sw / iw, sh = Math.max(40, Math.round(ih * k));
+  const c = document.createElement('canvas'); c.width = sw; c.height = sh;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  x.drawImage(im, 0, 0, sw, sh);
+  const d = x.getImageData(0, 0, sw, sh).data;
+  const bands = [[.20, .32], [.68, .80]]; /* away from the gift, the round buttons and the title */
+  const col = [];
+  for (let y = 0; y < sh; y++) {
+    let r = 0, g = 0, b = 0, n = 0;
+    for (const [a, z] of bands) for (let xx = Math.floor(a * sw); xx < Math.ceil(z * sw); xx++) {
+      const i = (y * sw + xx) * 4; r += d[i]; g += d[i + 1]; b += d[i + 2]; n++;
+    }
+    col.push([r / n, g / n, b / n]);
+  }
+  const brk = col.map((_, y) => y < 1 || y >= sh - 1 ? true : cdist(col[y + 1], col[y - 1]) >= 14);
+  const runs = [];
+  let s = -1;
+  for (let y = 0; y <= sh; y++) {
+    if (y < sh && !brk[y]) { if (s < 0) s = y; }
+    else if (s >= 0) { runs.push([s, y - 1]); s = -1; }
+  }
+  const merged = [];
+  for (const r of runs) {
+    const last = merged[merged.length - 1];
+    if (last && r[0] - last[1] <= 3 && cdist(col[last[1]], col[r[0]]) < 14) last[1] = r[1];
+    else merged.push([r[0], r[1]]);
+  }
+  const cand = merged.map(([a, b]) => {
+    let r = 0, g = 0, bl = 0;
+    for (let y = a; y <= b; y++) { r += col[y][0]; g += col[y][1]; bl += col[y][2]; }
+    const n = b - a + 1;
+    return { a, b, len: n, mean: [r / n, g / n, bl / n] };
+  }).filter(r => r.len >= .12 * sh && r.len <= .5 * sh && r.a > 1 && r.b < sh - 3);
+  if (!cand.length) return null;
+  const vivid = cand.filter(r => colorful(r.mean) >= 28);
+  const lowest = list => list.reduce((m, r) => r.a > m.a ? r : m);
+  const upper = cand.filter(r => r.b < .8 * sh); /* a grey or black backdrop: the panel is the lowest big smooth stretch above the table */
+  const pick = vivid.length ? lowest(vivid) : upper.length ? lowest(upper) : cand.reduce((m, r) => r.len > m.len ? r : m);
+  const ym = Math.round(pick.a + pick.len * .45), ref = col[ym];
+  const px = (xx, yy) => {
+    let r = 0, g = 0, b = 0;
+    for (let j = -1; j <= 1; j++) { const i = (clamp(yy + j, 0, sh - 1) * sw + xx) * 4; r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+    return [r / 3, g / 3, b / 3];
+  };
+  let L = Math.floor(.2 * sw), R = Math.ceil(.8 * sw) - 1;
+  while (L > 0 && cdist(px(L - 1, ym), ref) < 55) L--;
+  while (R < sw - 1 && cdist(px(R + 1, ym), ref) < 55) R++;
+  let x0 = L / k, x1 = (R + 1) / k;
+  if (x1 - x0 < .6 * iw) { x0 = .015 * iw; x1 = .985 * iw; }
+  return { x0, x1, y0: Math.max(0, (pick.a - 1) / k), y1: Math.min(ih, (pick.b + 1) / k) };
+}
+function layoutFromImage(im) {
+  const iw = im.naturalWidth, ih = im.naturalHeight;
+  const p = detectPanel(im);
+  S.P = p; S.btns = [];
+  if (!p) { S.panel = { x: 0, y: 0, w: 1, h: 1 }; return false; }
+  const side = .004 * iw, x0 = p.x0 + side, x1 = p.x1 - side, y1 = p.y1 - 3, bw = x1 - x0;
+  /* the sheet's top corners are rounded: cut the top by a full corner radius, unless the sides get cropped away anyway */
+  const sideCrop = t => { const bh = y1 - p.y0 - t, r = HERO_W / clamp(HERO_W * bh / bw, 640, 960); return bw / bh > r ? (bw - bh * r) / 2 : 0; };
+  let top = .03 * iw;
+  if (sideCrop(top) < .07 * iw) top = .062 * iw;
+  const y0 = p.y0 + top;
+  S.panel = { x: x0 / iw, y: y0 / ih, w: (x1 - x0) / iw, h: Math.max(.05, (y1 - y0) / ih) };
+  /* the round buttons (close, menu) sit at fixed spots in the panel's top corners */
+  const r0 = .0514 * iw, cy = p.y0 + .0875 * iw;
+  for (const cx of [p.x0 + .087 * iw, p.x1 - .087 * iw]) S.btns.push({ x: (cx - r0) / iw, y: (cy - r0) / ih, w: 2 * r0 / iw, h: 2 * r0 / ih });
+  return true;
+}
+
+/* ---------- preparing the screenshot for text recognition ---------- */
+function regionCanvas(im, x, y, w, h, sc) {
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w * sc)); c.height = Math.max(1, Math.round(h * sc));
+  c.getContext('2d').drawImage(im, x, y, w, h, 0, 0, c.width, c.height);
+  return c;
+}
+function prepTable(im, y0) {
+  const iw = im.naturalWidth, ih = im.naturalHeight;
+  y0 = clamp(Math.round(y0), 0, ih - 40);
+  const sc = iw < 1000 ? 1.6 : 1;
+  const c = regionCanvas(im, 0, y0, iw, ih - y0, sc);
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  const img = ctx.getImageData(0, 0, c.width, c.height), d = img.data, n = c.width * c.height;
+  let sum = 0;
+  for (let i = 0; i < n; i++) { const j = i * 4, l = .299 * d[j] + .587 * d[j + 1] + .114 * d[j + 2]; d[j] = l; sum += l; }
+  const dark = sum / n < 125; /* light text on a dark table: flip to dark text on light */
+  for (let i = 0; i < n; i++) { const j = i * 4, v = dark ? 255 - d[j] : d[j]; d[j] = d[j + 1] = d[j + 2] = v; d[j + 3] = 255; }
+  ctx.putImageData(img, 0, 0);
+  return { canvas: c, sc, ox: 0, oy: y0 };
+}
+function prepTitle(im, P) {
+  /* white title text on the coloured backdrop: keep only what is brighter than its surroundings */
+  const iw = im.naturalWidth;
+  const y0 = P.y0 + (P.y1 - P.y0) * .5, w = P.x1 - P.x0, h = P.y1 - y0, sc = 1;
+  const c = regionCanvas(im, P.x0, y0, w, h, sc);
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  const W = c.width, H = c.height, img = ctx.getImageData(0, 0, W, H), d = img.data;
+  const g = new Float32Array(W * H);
+  for (let i = 0; i < W * H; i++) g[i] = .299 * d[i * 4] + .587 * d[i * 4 + 1] + .114 * d[i * 4 + 2];
+  const I = new Float64Array((W + 1) * (H + 1));
+  for (let y = 0; y < H; y++) {
+    let row = 0;
+    for (let x = 0; x < W; x++) { row += g[y * W + x]; I[(y + 1) * (W + 1) + x + 1] = I[y * (W + 1) + x + 1] + row; }
+  }
+  const R = Math.round(.03 * iw * sc), diff = new Float32Array(W * H);
+  for (let y = 0; y < H; y++) {
+    const ya = Math.max(0, y - R), yb = Math.min(H, y + R + 1);
+    for (let x = 0; x < W; x++) {
+      const xa = Math.max(0, x - R), xb = Math.min(W, x + R + 1);
+      const m = (I[yb * (W + 1) + xb] - I[ya * (W + 1) + xb] - I[yb * (W + 1) + xa] + I[ya * (W + 1) + xa]) / ((xb - xa) * (yb - ya));
+      diff[y * W + x] = g[y * W + x] - m;
+    }
+  }
+  const sorted = Float32Array.from(diff).sort();
+  const top = sorted[Math.floor(sorted.length * .995)];
+  const thr = clamp(top * .3, 9, 36);
+  for (let i = 0; i < W * H; i++) { const v = diff[i] > thr ? 0 : 255; d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255; }
+  ctx.putImageData(img, 0, 0);
+  return { canvas: c, sc, ox: P.x0, oy: y0 };
+}
+
+/* ---------- reading text with Tesseract (runs in the browser, no limits) ---------- */
+const TESS_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+let workerP = null, onProgress = null, readToken = 0;
+function loadScript(src) {
+  return new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = src; s.onload = res; s.onerror = () => rej(new Error('script'));
+    document.head.appendChild(s);
+  });
+}
+function getWorker() {
+  if (!workerP) workerP = (async () => {
+    if (!window.Tesseract) await loadScript(TESS_URL);
+    const w = await window.Tesseract.createWorker('rus+eng', 1, { logger: m => { if (onProgress) onProgress(m); } });
+    await w.setParameters({ tessedit_pageseg_mode: '11', preserve_interword_spaces: '1' });
+    return w;
+  })().catch(e => { workerP = null; throw e; });
+  return workerP;
+}
+async function ocrWords(worker, prep) {
+  const { data } = await worker.recognize(prep.canvas);
+  return (data.words || []).map(w => ({
+    t: String(w.text || '').trim(),
+    x0: w.bbox.x0 / prep.sc + prep.ox, x1: w.bbox.x1 / prep.sc + prep.ox,
+    y0: w.bbox.y0 / prep.sc + prep.oy, y1: w.bbox.y1 / prep.sc + prep.oy
+  })).filter(w => w.t);
+}
+
+/* ---------- turning recognised words into gift data ---------- */
+function groupRows(words) {
+  const ws = [...words].sort((a, b) => (a.y0 + a.y1) - (b.y0 + b.y1));
+  const rows = [];
+  for (const w of ws) {
+    const yc = (w.y0 + w.y1) / 2, h = w.y1 - w.y0, last = rows[rows.length - 1];
+    if (last && Math.abs(last.yc - yc) < Math.max(last.h, h) * .55) {
+      last.words.push(w); last.yc = (last.yc * (last.words.length - 1) + yc) / last.words.length; last.h = Math.max(last.h, h);
+    } else rows.push({ words: [w], yc, h });
+  }
+  for (const r of rows) { r.words.sort((a, b) => a.x0 - b.x0); r.text = r.words.map(w => w.t).join(' '); }
+  return rows;
+}
+const cleanName = s => String(s || '').replace(/[^\p{L}\p{N}&'’.\- ]+/gu, ' ').replace(/\s+/g, ' ').trim();
+function parseTitle(rows) {
+  for (const row of rows) {
+    const m = row.text.match(/^(.*?)\s*[#№]\s*(\d[\d\s]*\d|\d)/);
+    if (m && cleanName(m[1])) return { name: cleanName(m[1]), number: digits(m[2]) };
+  }
+  const skip = /@|выпущен|issued|released/i;
+  const tall = rows.filter(r => !skip.test(r.text)).sort((a, b) => b.h - a.h)[0];
+  if (tall) {
+    const m = tall.text.match(/^(.*?)\s*[#H№]?\s*(\d{1,3}(?:\s\d{3})+|\d{3,7})\s*$/);
+    if (m && cleanName(m[1])) return { name: cleanName(m[1]), number: digits(m[2]) };
+    return { name: cleanName(tall.text.replace(/[#№]/g, '')), number: '' };
+  }
+  return { name: '', number: '' };
+}
+function parseValue(text) {
+  const m = text.match(/(\d{1,3}(?:[.,]\d{1,2})?)\s*%/);
+  let name = text, rarity = '';
+  if (m) { rarity = m[1].replace(',', '.') + '%'; name = text.slice(0, m.index); }
+  return { name: cleanName(name), rarity };
+}
+function parseSupply(text) {
+  const m = text.match(/(\d[\d\s., ]*?)\s*[\/|\\!lI]\s*(\d[\d\s., ]*)/);
+  return m ? digits(m[2]) : '';
+}
+function parseTable(rows, iw) {
+  const out = { model: {}, symbol: {}, backdrop: {}, supply: '' };
+  const slots = ['model', 'symbol', 'backdrop'], loose = [];
+  const split = Math.round(.29 * iw);
+  for (const row of rows) {
+    const lab = row.words.filter(w => (w.x0 + w.x1) / 2 < split).map(w => w.t).join('').toLowerCase().replace(/[^a-zа-яё]/g, '');
+    const val = row.words.filter(w => (w.x0 + w.x1) / 2 >= split).map(w => w.t).join(' ');
+    let key = /^(модел|model)/.test(lab) ? 'model' : /^(узор|символ|pattern|symbol)/.test(lab) ? 'symbol' : /^(фон|backdrop|backgr)/.test(lab) ? 'backdrop' : /^(наличи|quantity|availab)/.test(lab) ? 'qty' : null;
+    if (key === 'qty' || (!key && /\d\s*[\/|]\s*\d/.test(val) && !out.supply)) { const s = parseSupply(val); if (s) out.supply = s; continue; }
+    if (!val) continue;
+    const v = parseValue(val);
+    if (key && slots.includes(key)) { if (!out[key].name) out[key] = v; }
+    else if (!key && v.rarity) loose.push(v);
+  }
+  /* labels that were not recognised: rows with a percentage come in the fixed order model, pattern, backdrop */
+  for (const slot of slots) if (!out[slot].name && loose.length) out[slot] = loose.shift();
+  return out;
+}
+
+const ERR_TEXT = 'Впишите данные вручную ниже.';
+function manual(msg, retry) { setStatus('err', msg + (retry ? '' : ' ' + ERR_TEXT), !!retry); $('#details').open = true; }
+function abortRead() { readToken++; }
+
+async function readShot() {
+  const im = S.img; if (!im) return;
+  const my = ++readToken, alive = () => my === readToken;
+  Object.assign(S.f, GIFT_EMPTY); syncInputs(); draw();
+  setStatus('busy', 'Читаю скрин…');
+  onProgress = m => {
+    if (!alive()) return;
+    const pc = Math.round((m.progress || 0) * 100);
+    if (m.status === 'recognizing text') setStatus('busy', 'Читаю текст… ' + pc + '%');
+    else if (/loading|initializ/.test(m.status || '')) setStatus('busy', 'Загружаю распознавание, это только в первый раз… ' + pc + '%');
+  };
+  let worker;
+  try { worker = await getWorker(); }
+  catch { if (alive()) manual('Не удалось загрузить распознавание текста. Проверьте интернет и нажмите «Повторить».', true); return; }
+  if (!alive()) return;
+  try {
+    const iw = im.naturalWidth, ih = im.naturalHeight, P = S.P;
+    const tw = P ? await ocrWords(worker, prepTitle(im, P)) : [];
+    if (!alive()) return;
+    const bw = await ocrWords(worker, prepTable(im, P ? P.y1 + 4 : ih * .5));
+    if (!alive()) return;
+    applyParsed(parseTitle(groupRows(tw)), parseTable(groupRows(bw), iw), !!P);
+  } catch { if (alive()) manual('Не получилось прочитать скрин. Нажмите «Повторить».', true); }
+}
+
+/* ---------- erasing the round buttons that lie over the backdrop ---------- */
+function refineCircle(ctx, iw, ih, cx, cy, r0) {
+  /* the model's box is approximate: find the real disc by its edge (inside ring vs outside ring) */
+  const pad = Math.ceil(r0 * 2);
+  const x0 = Math.max(0, Math.floor(cx - pad)), y0 = Math.max(0, Math.floor(cy - pad));
+  const x1 = Math.min(iw, Math.ceil(cx + pad)), y1 = Math.min(ih, Math.ceil(cy + pad));
+  const w = x1 - x0, h = y1 - y0;
+  if (w < 20 || h < 20) return null;
+  const d = ctx.getImageData(x0, y0, w, h).data;
+  const lum = (x, y) => {
+    x = Math.round(x) - x0; y = Math.round(y) - y0;
+    if (x < 0 || y < 0 || x >= w || y >= h) return null;
+    const i = (y * w + x) * 4;
+    return .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2];
+  };
+  const step = Math.max(2, Math.round(r0 / 20)), N = 48;
+  let best = null;
+  for (let dy = -r0 * .7; dy <= r0 * .7; dy += step) for (let dx = -r0 * .7; dx <= r0 * .7; dx += step) for (let rs = .75; rs <= 1.3; rs += .05) {
+    const r = r0 * rs;
+    let up = 0, down = 0, n = 0;
+    for (let k = 0; k < N; k++) {
+      const a = k / N * 2 * Math.PI, ca = Math.cos(a), sa = Math.sin(a);
+      const li = lum(cx + dx + ca * (r - 5), cy + dy + sa * (r - 5));
+      const lo = lum(cx + dx + ca * (r + 5), cy + dy + sa * (r + 5));
+      if (li == null || lo == null) continue;
+      const diff = li - lo;
+      up += clamp(diff, 0, 30); down += clamp(-diff, 0, 30); n++;
+    }
+    if (n < N / 2) continue;
+    const score = Math.max(up, down) / n;
+    if (!best || score > best.score) best = { x: cx + dx, y: cy + dy, r, score };
+  }
+  return best;
+}
+function healCircle(ctx, iw, ih, c) {
+  const R = c.r + 7, F = Math.max(6, R * .2), Rb = R + F + 4;
+  const pts = [];
+  for (let k = 0; k < 40; k++) {
+    const a = k / 40 * 2 * Math.PI, x = c.x + Math.cos(a) * Rb, y = c.y + Math.sin(a) * Rb;
+    if (x < 4 || y < 4 || x >= iw - 4 || y >= ih - 4) continue;
+    const p = ctx.getImageData(Math.round(x) - 2, Math.round(y) - 2, 5, 5).data;
+    let r = 0, g = 0, b = 0;
+    for (let i = 0; i < 100; i += 4) { r += p[i]; g += p[i + 1]; b += p[i + 2]; }
+    pts.push({ x, y, c: [r / 25, g / 25, b / 25] });
+  }
+  if (pts.length < 8) return;
+  const med = [0, 1, 2].map(i => pts.map(p => p.c[i]).sort((a, b) => a - b)[pts.length >> 1]);
+  const good = pts.filter(p => Math.hypot(p.c[0] - med[0], p.c[1] - med[1], p.c[2] - med[2]) < 55); /* drops the dark page behind a rounded corner */
+  if (good.length < 6) return;
+  const rx0 = Math.max(0, Math.floor(c.x - Rb)), ry0 = Math.max(0, Math.floor(c.y - Rb));
+  const rx1 = Math.min(iw, Math.ceil(c.x + Rb)), ry1 = Math.min(ih, Math.ceil(c.y + Rb));
+  const w = rx1 - rx0, h = ry1 - ry0;
+  if (w < 4 || h < 4) return;
+  const img = ctx.getImageData(rx0, ry0, w, h), d = img.data;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const X = x + rx0, Y = y + ry0, dist = Math.hypot(X - c.x, Y - c.y);
+    if (dist > R + F) continue;
+    const a = dist <= R ? 1 : 1 - (dist - R) / F;
+    let sr = 0, sg = 0, sb = 0, sw = 0;
+    for (const p of good) {
+      const wt = 1 / ((p.x - X) ** 2 + (p.y - Y) ** 2 + 1);
+      sr += p.c[0] * wt; sg += p.c[1] * wt; sb += p.c[2] * wt; sw += wt;
+    }
+    const i = (y * w + x) * 4;
+    d[i] = d[i] * (1 - a) + sr / sw * a;
+    d[i + 1] = d[i + 1] * (1 - a) + sg / sw * a;
+    d[i + 2] = d[i + 2] * (1 - a) + sb / sw * a;
+  }
+  ctx.putImageData(img, rx0, ry0);
+}
+function buildWork() {
+  S.work = null;
+  const im = S.img;
+  if (!im || !S.btns || !S.btns.length) return;
+  try {
+    const iw = im.naturalWidth, ih = im.naturalHeight;
+    const cv = document.createElement('canvas'); cv.width = iw; cv.height = ih;
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(im, 0, 0);
+    for (const b of S.btns) {
+      const cx = (b.x + b.w / 2) * iw, cy = (b.y + b.h / 2) * ih;
+      const r0 = clamp(Math.max(b.w * iw, b.h * ih) / 2, 18, iw * .12);
+      let c = refineCircle(ctx, iw, ih, cx, cy, r0);
+      if (!c || c.score < 6) continue; /* no real button here */
+      healCircle(ctx, iw, ih, c);
+    }
+    S.work = cv;
+  } catch { S.work = null; }
+}
+
+function applyParsed(title, tbl, found) {
+  const f = S.f;
+  f.name = title.name || ''; f.number = title.number || ''; f.supply = tbl.supply || '';
+  f.model = tbl.model.name || ''; f.modelR = tbl.model.rarity || '';
+  f.backdrop = tbl.backdrop.name || ''; f.backdropR = tbl.backdrop.rarity || '';
+  f.symbol = tbl.symbol.name || ''; f.symbolR = tbl.symbol.rarity || '';
+  buildWork();
+  syncInputs(); draw();
+  const missing = [['name', 'название'], ['number', 'номер'], ['supply', 'тираж'], ['model', 'модель'], ['backdrop', 'фон'], ['symbol', 'символ']]
+    .filter(([k]) => !f[k]).map(([, n]) => n);
+  const head = f.name ? `Прочитано: ${f.name}${f.number ? ' #' + grp(f.number) : ''}.` : 'Прочитано.';
+  const parts = [head];
+  if (!found) parts.push('Кадр подарка не нашёл: подвиньте его ползунками ниже.');
+  if (missing.length) parts.push(`Не нашёл: ${missing.join(', ')}. Впишите вручную ниже.`);
+  else if (found) parts.push('Проверьте кадр и введите цену.');
+  setStatus(missing.length || !found ? 'err' : 'ok', parts.join(' '));
+  if (missing.length || !found) $('#details').open = true;
+  el('price').focus({ preventScroll: true });
+}
+
+function loadImage(file) {
+  return new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = () => res(im);
+    im.onerror = () => rej(new Error('image'));
+    im.src = URL.createObjectURL(file);
+  });
+}
+async function handleFile(file) {
+  if (!file || !/^image\//.test(file.type)) { setStatus('err', 'Нужен файл-картинка: PNG или JPG.', false); return; }
+  abortRead();
+  let im;
+  try { im = await loadImage(file); } catch { setStatus('err', 'Не удалось открыть изображение. Загрузите PNG или JPG.', false); return; }
+  S.img = im; S.file = file; S.isDemo = false; S.work = null;
+  S.zoom = 1; S.px = 0; S.py = 0; S.ct = 0; S.cb = 0; resetSliders();
+  Object.assign(S.f, GIFT_EMPTY, { price: '' });
+  layoutFromImage(im); buildWork();
+  syncInputs(); $('#dropTitle').textContent = 'Выбрать другой скрин';
+  draw();
+  await readShot();
+}
+$('#file').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; handleFile(f); });
+$('#retry').addEventListener('click', readShot);
+const drop = $('#drop');
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => handleFile(e.dataTransfer && e.dataTransfer.files[0]));
+document.addEventListener('paste', e => {
+  const f = [...((e.clipboardData && e.clipboardData.files) || [])].find(x => /^image\//.test(x.type));
+  if (f) handleFile(f);
+});
+
+/* ---------- post text ---------- */
+function buildPost() {
+  const f = S.f, num = digits(f.number), pd = digits(f.price), us = normUser(f.user);
+  const prop = (label, name, r) => { name = clean(name); r = rar(r); return name ? `▫️ ${label}: ${name}${r ? ' (' + r + ')' : ''}` : ''; };
+  const supply = digits(f.supply);
+  const head = [clean(f.name), num ? '#' + grp(num) : ''].filter(Boolean).join(' ');
+  return [
+    head ? '🎁 ' + head : '',
+    '🟢 Sotuvda',
+    '',
+    [prop('Model', f.model, f.modelR), prop('Fon', f.backdrop, f.backdropR), prop('Belgi', f.symbol, f.symbolR), supply ? '▫️ Tiraj: ' + grp(supply) : ''].filter(Boolean).join('\n'),
+    '',
+    pd ? "💰 Narxi: " + grp(pd) + " so'm" : '',
+    us ? '✍️ Sotib olish uchun yozing: ' + us : '',
+    '',
+    'Tez va, eng muhimi, ishonchli 🤝'
+  ].join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+function updatePost() { const t = $('#postText'); if (t) t.value = buildPost(); }
+async function copyPost() {
+  const text = buildPost();
+  try { await navigator.clipboard.writeText(text); return true; } catch {}
+  try { const t = $('#postText'); t.focus(); t.select(); return document.execCommand('copy'); } catch { return false; }
+}
+$('#copyPost').addEventListener('click', async () => {
+  const ok = await copyPost();
+  hint(ok ? 'Текст поста скопирован.' : 'Не удалось скопировать. Выделите текст и скопируйте вручную.', ok ? 'ok' : 'err');
+});
+
+/* ---------- saving ---------- */
+const fileName = () => {
+  const a = s => String(s || '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  return ['VASYA-GIFTS', a(S.f.name), digits(S.f.number)].filter(Boolean).join('-') + '.png';
+};
+function showShot(blob) {
+  const url = URL.createObjectURL(blob);
+  $('#shotImg').src = url; $('#shot').hidden = false;
+}
+$('#shotClose').addEventListener('click', () => { $('#shot').hidden = true; });
+async function deliver(blob) {
+  const name = fileName();
+  const file = new File([blob], name, { type: 'image/png' });
+  let coarse = false; try { coarse = matchMedia('(pointer: coarse)').matches; } catch {}
+  if (coarse && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return 'shared'; }
+    catch (e) { if (e && e.name === 'AbortError') return 'cancel'; }
+  }
+  try {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    return 'saved';
+  } catch { return 'none'; }
+}
+async function save() {
+  hint('');
+  if (!digits(S.f.price)) { hint('Введите цену.', 'err'); el('price').focus(); return; }
+  if (!normUser(S.f.user)) { hint('Введите юзернейм.', 'err'); el('user').focus(); return; }
+  const copying = copyPost(); /* the post text is copied together with the card */
+  draw();
+  const blob = await new Promise(res => $('#card').toBlob(res, 'image/png'));
+  if (!blob) { hint('Не удалось собрать картинку. Попробуйте ещё раз.', 'err'); return; }
+  const note = async () => (await copying) ? ' Текст поста скопирован.' : ' Текст поста не скопировался: нажмите «Копировать» под карточкой.';
+  const r = await deliver(blob);
+  if (r === 'cancel') { hint('Сохранение отменено.' + await note()); return; }
+  if (r === 'none') { showShot(blob); hint('Сохраните картинку из окна.' + await note(), 'ok'); return; }
+  hint((r === 'shared' ? 'Карточка отправлена в меню сохранения.' : 'Карточка сохранена в загрузки.') + await note(), 'ok');
+}
+$('#save').addEventListener('click', save);
+$('#showImg').addEventListener('click', async () => {
+  if (!digits(S.f.price) || !normUser(S.f.user)) { hint('Сначала введите цену и юзернейм.', 'err'); return; }
+  draw();
+  const b = await new Promise(res => $('#card').toBlob(res, 'image/png'));
+  if (b) showShot(b);
+});
+
+/* ---------- logo ---------- */
+function setLogo(url) {
+  if (!url) { S.logoImg = null; schedule(); return; }
+  const im = new Image();
+  im.onload = () => { S.logoImg = im; schedule(); };
+  im.onerror = () => { S.logoImg = null; store.del('vg_logo'); schedule(); };
+  im.src = url;
+}
+$('#logoFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const im = await loadImage(f);
+    const k = Math.min(1, 160 / im.naturalHeight, 360 / im.naturalWidth);
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    const url = c.toDataURL('image/png');
+    store.set('vg_logo', url); setLogo(url);
+  } catch { hint('Не удалось открыть логотип.', 'err'); }
+});
+$('#logoReset').addEventListener('click', () => { store.del('vg_logo'); setLogo(null); });
+
+/* ---------- start ---------- */
+syncInputs();
+draw();
+setLogo(store.get('vg_logo'));
+Promise.all(['500', '600', '700', '800'].map(w => document.fonts.load(`${w} 40px Manrope`))).catch(() => {}).then(() => draw());
+})();
+</script>
+</body>
+</html>
